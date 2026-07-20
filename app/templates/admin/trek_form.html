@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if trek else 'Add' }} Trek{% endblock %}
+{% block content %}
+<h2 class="page-title">{{ 'Edit Trek' if trek else 'Add New Trek' }}</h2>
+<div class="card p-4">
+  <form method="post">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Trek Name</label>
+        <input type="text" name="name" class="form-control" required
+               value="{{ form.name or (trek.name if trek else '') }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Image URL <span class="text-muted small">(optional)</span></label>
+        <input type="url" name="image_url" class="form-control" placeholder="https://..."
+               value="{{ form.image_url or (trek.image_url if trek else '') }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Location</label>
+        <input type="text" name="location" class="form-control" required
+               value="{{ form.location or (trek.location if trek else '') }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Difficulty</label>
+        <select name="difficulty" class="form-select">
+          {% for d in difficulties %}
+          <option value="{{ d }}" {% if (form.difficulty or (trek.difficulty if trek else 'Easy')) == d %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Duration (Days)</label>
+        <input type="number" name="duration" min="1" class="form-control"
+               value="{{ form.duration or (trek.duration if trek else 1) }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Assign Staff</label>
+        <select name="staff_id" class="form-select">
+          <option value="">-- Select Staff --</option>
+          {% for s in staff_members %}
+          <option value="{{ s.id }}" {% if (form.staff_id|int if form.staff_id else (trek.staff_id if trek else 0)) == s.id %}selected{% endif %}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-select">
+          {% for st in ['Pending','Approved','Open','Closed','Completed'] %}
+          <option value="{{ st }}" {% if (form.status or (trek.status if trek else 'Open')) == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-control" rows="3">{{ form.description or (trek.description if trek else '') }}</textarea>
+      </div>
+    </div>
+
+    <hr class="my-4">
+    <h5 class="mb-1">Departure Dates</h5>
+    <p class="text-muted small">Add one or more date batches. Each has its own slots. Leave a row's start date blank to skip it.</p>
+
+    {# collect existing departures, then pad with blank rows so admin can add more #}
+    {% set existing = trek.departures if trek else [] %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th style="width:32%">Start Date</th><th style="width:32%">End Date</th><th style="width:24%">Slots</th><th>Booked</th></tr></thead>
+        <tbody>
+          {% for dep in existing %}
+          <tr>
+            <td>
+              <input type="hidden" name="dep_id" value="{{ dep.id }}">
+              <input type="date" name="dep_start" class="form-control" value="{{ dep.start_date.isoformat() if dep.start_date else '' }}">
+            </td>
+            <td><input type="date" name="dep_end" class="form-control" value="{{ dep.end_date.isoformat() if dep.end_date else '' }}"></td>
+            <td><input type="number" name="dep_slots" min="0" class="form-control" value="{{ dep.total_slots }}"></td>
+            <td class="text-muted">{{ dep.booked_count }}</td>
+          </tr>
+          {% endfor %}
+          {# blank rows for new departures #}
+          {% for i in range(3) %}
+          <tr>
+            <td>
+              <input type="hidden" name="dep_id" value="">
+              <input type="date" name="dep_start" class="form-control">
+            </td>
+            <td><input type="date" name="dep_end" class="form-control"></td>
+            <td><input type="number" name="dep_slots" min="0" class="form-control" placeholder="e.g. 10"></td>
+            <td class="text-muted">—</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-3 text-end">
+      <a href="{{ url_for('admin.treks') }}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

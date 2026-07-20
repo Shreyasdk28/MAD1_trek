@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Manage Treks{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="page-title mb-0">Treks</h2>
+  <a href="{{ url_for('admin.trek_form') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add New Trek</a>
+</div>
+
+<form class="mb-3" method="get">
+  <div class="input-group">
+    <input type="text" name="q" class="form-control" placeholder="Search treks by name or location..." value="{{ q }}">
+    <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
+  </div>
+</form>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>ID</th><th>Trek Name</th><th>Location</th><th>Difficulty</th><th>Slots</th><th>Staff</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for t in treks %}
+        <tr>
+          <td>{{ t.id }}</td>
+          <td>{{ t.name }}</td>
+          <td>{{ t.location }}</td>
+          <td>{{ t.difficulty }}</td>
+          <td>{{ t.available_slots }}/{{ t.total_slots }}</td>
+          <td>{{ t.staff.name if t.staff else '—' }}</td>
+          <td><span class="badge bg-{{ 'success' if t.status=='Open' else 'secondary' }}">{{ t.status }}</span></td>
+          <td>
+            <a href="{{ url_for('admin.trek_form', trek_id=t.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{{ url_for('admin.trek_delete', trek_id=t.id) }}" class="d-inline"
+                  onsubmit="return confirm('Delete this trek and its bookings?');">
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted">No treks found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

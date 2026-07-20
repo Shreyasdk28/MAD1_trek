@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Staff Dashboard{% endblock %}
+{% block content %}
+<h2 class="page-title">My Dashboard</h2>
+<div class="row g-3 mb-4">
+  {% set cards = [
+    ('Assigned Treks', assigned, 'bi-map', 'primary'),
+    ('Total Participants', total_participants, 'bi-people', 'success'),
+    ('Open Treks', open_treks, 'bi-unlock', 'info'),
+  ] %}
+  {% for label, value, icon, color in cards %}
+  <div class="col-md-4">
+    <div class="card stat-card p-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div><div class="text-muted small">{{ label }}</div><div class="stat-value">{{ value }}</div></div>
+        <i class="bi {{ icon }} stat-icon text-{{ color }}"></i>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card p-3">
+  <h5 class="mb-3">My Assigned Treks</h5>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Trek Name</th><th>Location</th><th>Participants</th><th>Slots</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for t in treks %}
+        <tr>
+          <td>{{ t.name }}</td>
+          <td>{{ t.location }}</td>
+          <td>{{ t.booked_count }}</td>
+          <td>{{ t.available_slots }}/{{ t.total_slots }}</td>
+          <td><span class="badge bg-{{ 'success' if t.status=='Open' else 'secondary' }}">{{ t.status }}</span></td>
+          <td><a href="{{ url_for('staff.manage_trek', trek_id=t.id) }}" class="btn btn-sm btn-outline-primary">Manage</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No treks assigned yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

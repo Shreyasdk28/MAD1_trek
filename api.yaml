@@ -1,0 +1,416 @@
+openapi: 3.0.3
+info:
+  title: Trek — Trekking Management Application API
+  version: "1.0.0"
+  description: >
+    Route/API definition for the Trek application. The app is server-rendered
+    (Flask + Jinja2): GET routes return HTML pages and POST routes accept
+    application/x-www-form-urlencoded form data and respond with a redirect
+    (Post/Redirect/Get). Authentication is cookie/session based (Flask-Login).
+    Roles: Admin, Trek Staff (approved), Trekker (User).
+
+servers:
+  - url: http://127.0.0.1:5000
+    description: Local development server
+
+tags:
+  - name: Main
+  - name: Auth
+  - name: Admin
+  - name: Staff
+  - name: User
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Flask-Login session cookie set after successful login.
+
+  responses:
+    Redirect:
+      description: Redirect (302) to another page, typically after a POST.
+    HtmlPage:
+      description: Rendered HTML page.
+      content:
+        text/html:
+          schema:
+            type: string
+    Unauthorized:
+      description: Not logged in — redirected to the login page.
+    Forbidden:
+      description: Logged in but lacking the required role.
+
+  schemas:
+    RegisterForm:
+      type: object
+      required: [name, email, password, confirm_password, role]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 4 }
+        confirm_password: { type: string }
+        role: { type: string, enum: [staff, user] }
+        contact: { type: string }
+    LoginForm:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+        remember: { type: string, description: "Present if 'remember me' checked." }
+    TrekForm:
+      type: object
+      required: [name, location, difficulty]
+      properties:
+        name: { type: string }
+        location: { type: string }
+        difficulty: { type: string, enum: [Easy, Moderate, Hard] }
+        duration: { type: integer }
+        status: { type: string, enum: [Open, Closed, Pending, Approved, Completed] }
+        staff_id: { type: integer }
+        description: { type: string }
+        image_url: { type: string }
+        dep_id:    { type: array, items: { type: integer }, description: "Existing departure ids (parallel arrays)." }
+        dep_start: { type: array, items: { type: string, format: date } }
+        dep_end:   { type: array, items: { type: string, format: date } }
+        dep_slots: { type: array, items: { type: integer } }
+
+security:
+  - sessionCookie: []
+
+paths:
+  /:
+    get:
+      tags: [Main]
+      summary: Landing — redirects to the role-appropriate dashboard (or login).
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }
+
+  /register:
+    get:
+      tags: [Auth]
+      security: []
+      summary: Registration form.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+    post:
+      tags: [Auth]
+      security: []
+      summary: Create a staff or trekker account.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/RegisterForm' }
+      responses:
+        "302": { description: On success redirects to login; on error re-renders the form. }
+
+  /login:
+    get:
+      tags: [Auth]
+      security: []
+      summary: Login form.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+    post:
+      tags: [Auth]
+      security: []
+      summary: Authenticate and start a session.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/LoginForm' }
+      responses:
+        "302": { description: On success redirects to dashboard; on failure re-renders login. }
+
+  /pending:
+    get:
+      tags: [Auth]
+      summary: Landing page for staff whose account is not yet approved.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+        "401": { $ref: '#/components/responses/Unauthorized' }
+
+  /logout:
+    get:
+      tags: [Auth]
+      summary: End the session.
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }
+
+  # ---------------------------------------------------------------- Admin
+  /admin/dashboard:
+    get:
+      tags: [Admin]
+      summary: Admin dashboard with totals and recent bookings.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+
+  /admin/treks:
+    get:
+      tags: [Admin]
+      summary: List/search all treks.
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: "Match name or location." }
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+
+  /admin/treks/new:
+    get:
+      tags: [Admin]
+      summary: New-trek form.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+    post:
+      tags: [Admin]
+      summary: Create a trek with departures.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/TrekForm' }
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }
+
+  /admin/treks/{trek_id}/edit:
+    parameters:
+      - { name: trek_id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Admin]
+      summary: Edit-trek form.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+    post:
+      tags: [Admin]
+      summary: Update a trek and reconcile its departures.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/TrekForm' }
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }
+
+  /admin/treks/{trek_id}/delete:
+    parameters:
+      - { name: trek_id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Admin]
+      summary: Delete a trek and its bookings.
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }
+
+  /admin/staff:
+    get:
+      tags: [Admin]
+      summary: List staff by status tab.
+      parameters:
+        - { name: tab, in: query, schema: { type: string, enum: [pending, approved, blacklisted] } }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+
+  /admin/staff/{staff_id}/action:
+    parameters:
+      - { name: staff_id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Admin]
+      summary: Approve, reject, or blacklist a staff member.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                action: { type: string, enum: [approve, reject, blacklist] }
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: List/search trekker accounts.
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+
+  /admin/users/{user_id}/toggle:
+    parameters:
+      - { name: user_id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Admin]
+      summary: Activate or blacklist a trekker account.
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }
+
+  /admin/bookings:
+    get:
+      tags: [Admin]
+      summary: List all bookings.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+
+  /admin/search:
+    get:
+      tags: [Admin]
+      summary: Global search over treks, staff, and users.
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: "Keyword or numeric trek id." }
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+
+  # ---------------------------------------------------------------- Staff
+  /staff/dashboard:
+    get:
+      tags: [Staff]
+      summary: Staff dashboard listing assigned treks.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+
+  /staff/treks/{trek_id}:
+    parameters:
+      - { name: trek_id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Staff]
+      summary: Manage an assigned trek and view participants.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+    post:
+      tags: [Staff]
+      summary: Update per-departure capacity and open/close status.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [Open, Closed] }
+                dep_id:    { type: array, items: { type: integer } }
+                dep_total: { type: array, items: { type: integer } }
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }
+
+  /staff/treks/{trek_id}/status:
+    parameters:
+      - { name: trek_id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Staff]
+      summary: Mark a trek as started or completed.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                action: { type: string, enum: [start, complete] }
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }
+
+  /staff/profile:
+    get:
+      tags: [Staff]
+      summary: Staff profile page.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+
+  # ---------------------------------------------------------------- User
+  /user/dashboard:
+    get:
+      tags: [User]
+      summary: Trekker dashboard — available treks and own bookings.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+        "403": { $ref: '#/components/responses/Forbidden' }
+
+  /user/treks:
+    get:
+      tags: [User]
+      summary: Browse open treks with filters.
+      parameters:
+        - { name: difficulty, in: query, schema: { type: string, enum: [Easy, Moderate, Hard] } }
+        - { name: location, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+
+  /user/treks/{trek_id}:
+    parameters:
+      - { name: trek_id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [User]
+      summary: Trek details with available departures.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+
+  /user/treks/{trek_id}/book:
+    parameters:
+      - { name: trek_id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [User]
+      summary: Book a departure for a trek.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [departure_id]
+              properties:
+                departure_id: { type: integer }
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }
+
+  /user/bookings:
+    get:
+      tags: [User]
+      summary: List the trekker's bookings.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+
+  /user/bookings/{booking_id}/cancel:
+    parameters:
+      - { name: booking_id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [User]
+      summary: Cancel an active booking (returns the slot).
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }
+
+  /user/history:
+    get:
+      tags: [User]
+      summary: Completed-trek history.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+
+  /user/profile:
+    get:
+      tags: [User]
+      summary: Profile page.
+      responses:
+        "200": { $ref: '#/components/responses/HtmlPage' }
+    post:
+      tags: [User]
+      summary: Update name, contact, and/or password.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                contact: { type: string }
+                password: { type: string, minLength: 4 }
+      responses:
+        "302": { $ref: '#/components/responses/Redirect' }

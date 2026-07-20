@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Browse Treks{% endblock %}
+{% block content %}
+<h2 class="page-title">Browse Treks</h2>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4">
+    <input type="text" name="q" class="form-control" placeholder="Search by name..." value="{{ q }}">
+  </div>
+  <div class="col-md-3">
+    <input type="text" name="location" class="form-control" placeholder="Location" value="{{ location }}">
+  </div>
+  <div class="col-md-3">
+    <select name="difficulty" class="form-select">
+      <option value="">Difficulty: All</option>
+      {% for d in difficulties %}
+      <option value="{{ d }}" {% if difficulty==d %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <button class="btn btn-primary w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
+  </div>
+</form>
+
+<div class="row g-3">
+  {% for t in treks %}
+  <div class="col-sm-6 col-lg-4">
+    <div class="card h-100">
+      <img src="{{ t.image }}" alt="{{ t.name }}" class="card-img-top" style="height:170px;object-fit:cover;">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start">
+          <h5 class="card-title mb-1">{{ t.name }}</h5>
+          {% if t.id in booked_ids %}<span class="badge bg-success">Booked</span>{% endif %}
+        </div>
+        <p class="text-muted small mb-2"><i class="bi bi-geo-alt"></i> {{ t.location }}</p>
+        <div class="mb-2">
+          <span class="badge bg-light text-dark border">{{ t.difficulty }}</span>
+          <span class="badge bg-light text-dark border">{{ t.duration }} Days</span>
+          <span class="badge bg-light text-dark border">{{ t.departures|length }} date{{ 's' if t.departures|length != 1 }}</span>
+        </div>
+        <p class="small text-muted mb-3">{{ t.upcoming_departures|length }} departure(s) with open slots</p>
+        <a href="{{ url_for('user.trek_details', trek_id=t.id) }}" class="btn btn-primary mt-auto">View / Book</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12"><div class="card p-4 text-center text-muted">No treks match your filters.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

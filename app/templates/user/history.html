@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Trekking History{% endblock %}
+{% block content %}
+<h2 class="page-title">Trekking History</h2>
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Trek Name</th><th>Trek Dates</th><th>Completed On</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td>{{ b.trek.name }}</td>
+          <td>
+            {% if b.departure %}{{ b.departure.label }}
+            {% elif b.trek.start_date and b.trek.end_date %}
+              {{ b.trek.start_date.strftime('%d %b') }} – {{ b.trek.end_date.strftime('%d %b %Y') }}
+            {% else %}—{% endif %}
+          </td>
+          <td>{{ b.completed_on.strftime('%d %b %Y') if b.completed_on else '—' }}</td>
+          <td><span class="badge bg-secondary">{{ b.status }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted">No completed treks yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

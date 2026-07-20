@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ trek.name }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('user.browse') }}" class="btn btn-link px-0 mb-2"><i class="bi bi-arrow-left"></i> Back to Treks</a>
+<h2 class="page-title">{{ trek.name }}</h2>
+
+<div class="card p-4">
+  <div class="row">
+    <div class="col-md-5">
+      <img src="{{ trek.image }}" alt="{{ trek.name }}" class="img-fluid rounded" style="width:100%;height:240px;object-fit:cover;">
+    </div>
+    <div class="col-md-7">
+      <dl class="row mb-0">
+        <dt class="col-5">Location</dt><dd class="col-7">{{ trek.location }}</dd>
+        <dt class="col-5">Difficulty</dt><dd class="col-7">{{ trek.difficulty }}</dd>
+        <dt class="col-5">Duration</dt><dd class="col-7">{{ trek.duration }} Days</dd>
+        <dt class="col-5">Status</dt><dd class="col-7"><span class="badge bg-{{ 'success' if trek.status=='Open' else 'secondary' }}">{{ trek.status }}</span></dd>
+      </dl>
+    </div>
+  </div>
+
+  <hr>
+  <h6>Description</h6>
+  <p class="text-muted">{{ trek.description or 'No description provided.' }}</p>
+
+  <hr>
+  <h6>Choose a Departure Date &amp; Book</h6>
+  {% if trek.status == 'Open' and trek.departures %}
+  <form method="post" action="{{ url_for('user.book', trek_id=trek.id) }}">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-8">
+        <select name="departure_id" class="form-select" required>
+          <option value="">-- Select a departure date --</option>
+          {% for dep in trek.departures %}
+          <option value="{{ dep.id }}"
+            {% if dep.id in booked_dep_ids or dep.available_slots <= 0 %}disabled{% endif %}>
+            {{ dep.label }} —
+            {% if dep.id in booked_dep_ids %}Already booked
+            {% elif dep.available_slots <= 0 %}Full
+            {% else %}{{ dep.available_slots }} slots left{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <button class="btn btn-primary btn-lg w-100">Book Now</button>
+      </div>
+    </div>
+  </form>
+  {% else %}
+  <p class="text-muted">This trek is not open for booking right now.</p>
+  {% endif %}
+</div>
+{% endblock %}

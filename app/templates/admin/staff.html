@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Manage Staff{% endblock %}
+{% block content %}
+<h2 class="page-title">Staff Requests</h2>
+
+<ul class="nav nav-pills mb-3">
+  {% for key, label in [('pending','Pending'),('approved','Approved'),('blacklisted','Blacklisted')] %}
+  <li class="nav-item">
+    <a class="nav-link {% if tab==key %}active{% endif %}" href="{{ url_for('admin.staff', tab=key) }}">
+      {{ label }} ({{ counts[key] }})
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+
+<form class="mb-3" method="get">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <div class="input-group">
+    <input type="text" name="q" class="form-control" placeholder="Search staff by name or email..." value="{{ q }}">
+    <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
+  </div>
+</form>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Staff ID</th><th>Name</th><th>Email</th><th>Contact</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for s in staff_list %}
+        <tr>
+          <td>S{{ '%03d' % s.id }}</td>
+          <td>{{ s.name }}</td>
+          <td>{{ s.email }}</td>
+          <td>{{ s.contact or '—' }}</td>
+          <td><span class="badge bg-{{ 'success' if s.staff_status=='approved' else ('danger' if s.staff_status=='blacklisted' else 'warning text-dark') }}">{{ s.staff_status|capitalize }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('admin.staff_action', staff_id=s.id) }}" class="d-inline">
+              {% if s.staff_status != 'approved' %}
+              <button name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
+              {% endif %}
+              {% if s.staff_status != 'blacklisted' %}
+              <button name="action" value="blacklist" class="btn btn-sm btn-danger">{{ 'Reject' if s.staff_status=='pending' else 'Blacklist' }}</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No staff in this category.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}My Bookings{% endblock %}
+{% block content %}
+<h2 class="page-title">My Bookings</h2>
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Trek Name</th><th>Booking Date</th><th>Trek Dates</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td>{{ b.trek.name }}</td>
+          <td>{{ b.booking_date.strftime('%d %b %Y') if b.booking_date }}</td>
+          <td>
+            {% if b.departure %}{{ b.departure.label }}
+            {% elif b.trek.start_date and b.trek.end_date %}
+              {{ b.trek.start_date.strftime('%d %b') }} – {{ b.trek.end_date.strftime('%d %b %Y') }}
+            {% else %}—{% endif %}
+          </td>
+          <td><span class="badge bg-{{ 'success' if b.status=='Booked' else ('secondary' if b.status=='Completed' else 'danger') }}">{{ b.status }}</span></td>
+          <td>
+            <a href="{{ url_for('user.trek_details', trek_id=b.trek_id) }}" class="btn btn-sm btn-outline-primary">View Details</a>
+            {% if b.status=='Booked' %}
+            <form method="post" action="{{ url_for('user.cancel', booking_id=b.id) }}" class="d-inline"
+                  onsubmit="return confirm('Cancel this booking?');">
+              <button class="btn btn-sm btn-outline-danger">Cancel</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted">No bookings yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

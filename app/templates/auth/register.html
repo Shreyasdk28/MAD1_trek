@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Register · Vihari Treks{% endblock %}
+{% block auth_content %}
+<div class="auth-card">
+  <div class="text-center mb-3">
+    <img src="{{ url_for('static', filename='logo.svg') }}" alt="Vihari Treks" width="56" height="56">
+    <div class="brand-name-kn mt-2" style="color:#0f766e">ವಿಹಾರಿ ಟ್ರೆಕ್ಸ್</div>
+    <div class="fw-bold" style="color:#0f766e">Vihari Treks</div>
+  </div>
+  <h3 class="text-center fw-bold mb-4">Create your account</h3>
+  <form method="post">
+    <div class="mb-3">
+      <input type="text" name="name" class="form-control" placeholder="Full Name" value="{{ form.name or '' }}" required>
+    </div>
+    <div class="mb-3">
+      <input type="email" name="email" class="form-control" placeholder="Email" value="{{ form.email or '' }}" required>
+    </div>
+    <div class="mb-3">
+      <input type="text" name="contact" class="form-control" placeholder="Contact Number" value="{{ form.contact or '' }}">
+    </div>
+    <div class="mb-3">
+      <input type="password" name="password" class="form-control" placeholder="Password" required>
+    </div>
+    <div class="mb-3">
+      <input type="password" name="confirm_password" class="form-control" placeholder="Confirm Password" required>
+    </div>
+    <div class="mb-3">
+      <select name="role" class="form-select" required>
+        <option value="">-- Select Role --</option>
+        <option value="user" {% if form.role == 'user' %}selected{% endif %}>User (Trekker)</option>
+        <option value="staff" {% if form.role == 'staff' %}selected{% endif %}>Trek Staff</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary w-100">Register</button>
+  </form>
+  <p class="text-center mt-3 mb-0">Already have an account? <a href="{{ url_for('auth.login') }}">Login here</a></p>
+</div>
+{% endblock %}

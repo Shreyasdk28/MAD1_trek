@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Vihari Treks logo">
+  <defs>
+    <linearGradient id="vh-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="vh-sun" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fdba74"/>
+      <stop offset="1" stop-color="#ea580c"/>
+    </linearGradient>
+  </defs>
+  <!-- rounded badge -->
+  <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#vh-sky)"/>
+  <!-- sun -->
+  <circle cx="44" cy="22" r="8" fill="url(#vh-sun)"/>
+  <!-- back peak -->
+  <path d="M6 50 L24 24 L36 40 L30 50 Z" fill="#ffffff" opacity="0.55"/>
+  <!-- front peak with snow cap -->
+  <path d="M20 50 L38 20 L58 50 Z" fill="#ffffff"/>
+  <path d="M38 20 L44 29 L40 31 L38 27 L35 31 L31 29 Z" fill="#0f766e"/>
+</svg>

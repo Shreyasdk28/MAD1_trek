@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+{% block content %}
+<h2 class="page-title">Users</h2>
+<form class="mb-3" method="get">
+  <div class="input-group">
+    <input type="text" name="q" class="form-control" placeholder="Search users by name or email..." value="{{ q }}">
+    <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
+  </div>
+</form>
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Contact</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>U{{ '%03d' % u.id }}</td>
+          <td>{{ u.name }}</td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.contact or '—' }}</td>
+          <td><span class="badge bg-{{ 'success' if u.active else 'danger' }}">{{ 'Active' if u.active else 'Blacklisted' }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('admin.user_toggle', user_id=u.id) }}" class="d-inline">
+              <button class="btn btn-sm btn-outline-{{ 'danger' if u.active else 'success' }}">
+                {{ 'Blacklist' if u.active else 'Activate' }}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No users found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
